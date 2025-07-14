@@ -5,6 +5,7 @@ import SignUp from "./pages/SignUp";
 import SignIn from "./pages/SignIn";
 import ProtectedRoute from "./components/custom/ProtectedRoute";
 import Room from "./pages/Room";
+import { ConfessionBooth } from "./pages/ConfessionBooth";
 
 function App() {
   return (
@@ -30,7 +31,7 @@ function App() {
         <Route index element={<Home />} />
         <Route path="home" element={<p>Home page content</p>} />
         <Route path="about/:roomId" element={<Room />} />
-        <Route path="trending" element={<p>Trending page content</p>} />
+        <Route path="trending/:roomId" element={<ConfessionBooth />} />
         <Route path="events" element={<p>Events page content</p>} />
       </Route>
 

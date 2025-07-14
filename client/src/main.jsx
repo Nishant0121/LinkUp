@@ -6,6 +6,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AppProvider } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { SocketProvider } from './context/SocketContext.jsx';
+import { ConfessionProvider } from './context/ConfessionContext.jsx';
 
 
 createRoot(document.getElementById('root')).render(
@@ -15,7 +16,10 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <AppProvider>
           <SocketProvider>
-            <App />
+            <ConfessionProvider>
+              <App />
+            </ConfessionProvider>
+
           </SocketProvider>
         </AppProvider>
 

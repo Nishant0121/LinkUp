@@ -1,6 +1,7 @@
 import { Server } from "socket.io";
 import Room from "../models/Room.model.js";
 import User from "../models/User.model.js";
+import Confession from "../models/Confession.model.js";
 
 let io;
 
@@ -21,37 +22,31 @@ const initializeSocket = (server) => {
     const socketRooms = new Set();
 
     socket.on("join_room", async ({ roomId, userId }) => {
-      console.log(`Join room request: roomId = ${roomId}, userId = ${userId}`);
       try {
         const user = await User.findById(userId);
         if (!user) {
-          console.log(`User not found: userId = ${userId}`);
           socket.emit("error", { message: "User not found" });
           return;
         }
 
         let room = await Room.findById(roomId);
         if (!room) {
-          console.log(`Room not found, creating new room: roomId = ${roomId}`);
           room = new Room({
             _id: roomId,
             participants: [userId],
           });
           await room.save();
         } else if (!room.participants.includes(userId)) {
-          console.log(
-            `Adding user to room: userId = ${userId}, roomId = ${roomId}`
-          );
           room.participants.push(userId);
           await room.save();
         }
 
         socket.join(roomId);
-        socketRooms.add(roomId); // Track this room for the socket
+        socketRooms.add(roomId);
         socket.emit("room_joined", { roomId, userId });
-        io.to(roomId).emit("user_joined", { userId, roomId });
+        io.to(roomId).emit("user_joined", { userId, username: user.username });
 
-        console.log(`User ${userId} joined room ${roomId}`);
+        console.log(`User ${user.username} joined room ${roomId}`);
       } catch (error) {
         console.error("Error joining room:", error);
         socket.emit("error", {
@@ -128,6 +123,51 @@ const initializeSocket = (server) => {
             error
           );
         }
+      }
+    });
+
+    socket.on("new-confession", async (confession) => {
+      try {
+        const savedConfession = await Confession.findById(
+          confession._id
+        ).populate("userId", "username");
+        io.to(confession.roomId).emit("confession-added", savedConfession);
+      } catch (error) {
+        console.error("Error emitting new confession:", error);
+      }
+    });
+
+    socket.on("new-reaction", async ({ confessionId }) => {
+      try {
+        const confession = await Confession.findById(confessionId)
+          .populate("userId", "username")
+          .populate("reactions.userId", "username");
+
+        if (confession && confession.roomId) {
+          io.to(confession.roomId).emit("reaction-updated", {
+            confessionId: confession._id,
+            reactions: confession.reactions,
+          });
+        }
+      } catch (error) {
+        console.error("Error emitting reaction update:", error);
+      }
+    });
+
+    socket.on("new-reply", async ({ confessionId }) => {
+      try {
+        const confession = await Confession.findById(confessionId)
+          .populate("userId", "username")
+          .populate("replies.userId", "username");
+
+        if (confession && confession.roomId) {
+          io.to(confession.roomId).emit("reply-updated", {
+            confessionId: confession._id,
+            replies: confession.replies,
+          });
+        }
+      } catch (error) {
+        console.error("Error emitting reply update:", error);
       }
     });
   });
