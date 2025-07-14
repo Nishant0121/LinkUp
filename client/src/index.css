@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import url("https://fonts.googleapis.com/css2?family=Audiowide&family=Diphylleia&family=Exo:ital,wght@0,100..900;1,100..900&family=Nunito:ital,wght@0,200..1000;1,200..1000&family=Sarpanch:wght@400;500;600;700;800;900&display=swap");
 
 @custom-variant dark (&:is(.dark *));
 
@@ -117,4 +118,25 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+@theme {
+  --font-audiowide: "Audiowide", sans-serif;
+  --font-diphylleia: "Diphylleia", serif;
+  --font-exo: "Exo", sans-serif;
+  --font-sarpanch: "Sarpanch", sans-serif;
+  --font-nunito: "Nunito", sans-serif;
+}
+
+.audiowide-regular {
+  font-family: "Audiowide", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.nunito-unique {
+  font-family: "Nunito", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
 }

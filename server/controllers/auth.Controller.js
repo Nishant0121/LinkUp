@@ -19,7 +19,16 @@ exports.register = async (req, res) => {
       avatarUrl,
     });
     await user.save();
-    res.status(201).json({ message: "User registered" });
+
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+      expiresIn: process.env.JWT_EXPIRES_IN,
+    });
+
+    // You may want to omit the passwordHash in the response
+    const userData = user.toObject();
+    delete userData.passwordHash;
+
+    res.json({ token, user: userData });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -43,6 +52,15 @@ exports.login = async (req, res) => {
     delete userData.passwordHash;
 
     res.json({ token, user: userData });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+exports.logout = async (req, res) => {
+  try {
+    res.clearCookie("token");
+    res.status(200).json({ message: "Logged out successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
