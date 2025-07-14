@@ -5,16 +5,23 @@ import App from './App.jsx';
 import { BrowserRouter } from 'react-router-dom';
 import { AppProvider } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { SocketProvider } from './context/SocketContext.jsx';
+
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+
       <AuthProvider>
         <AppProvider>
-          <App />
+          <SocketProvider>
+            <App />
+          </SocketProvider>
         </AppProvider>
+
       </AuthProvider>
+
     </BrowserRouter>
-  </StrictMode>
+  </StrictMode >
 );
 

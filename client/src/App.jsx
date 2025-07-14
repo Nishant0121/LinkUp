@@ -4,6 +4,7 @@ import Layout from "./layout/MainLayout";
 import SignUp from "./pages/SignUp";
 import SignIn from "./pages/SignIn";
 import ProtectedRoute from "./components/custom/ProtectedRoute";
+import Room from "./pages/Room";
 
 function App() {
   return (
@@ -28,7 +29,7 @@ function App() {
       >
         <Route index element={<Home />} />
         <Route path="home" element={<p>Home page content</p>} />
-        <Route path="about" element={<p>About us page content</p>} />
+        <Route path="about/:roomId" element={<Room />} />
         <Route path="trending" element={<p>Trending page content</p>} />
         <Route path="events" element={<p>Events page content</p>} />
       </Route>

@@ -8,7 +8,14 @@ const authRoutes = require("./routes/auth");
 const app = express();
 
 // ✅ Use CORS middleware with default settings for development
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true, // This is crucial for withCredentials to work
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
 // ✅ Enable JSON parsing
 app.use(express.json());
