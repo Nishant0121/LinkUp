@@ -12,12 +12,14 @@ const app = express();
 // ✅ Use CORS middleware with default settings for development
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: process.env.CLIENT_URL,
     credentials: true, // This is crucial for withCredentials to work
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
+
+console.log(process.env.CLIENT_URL);
 
 // ✅ Enable JSON parsing
 app.use(express.json());

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const BASE_URL = "http://localhost:5000/api/auth";
+const BASE_URL = import.meta.env.VITE_API_BASE_URL + "/api/auth";
 
 export const registerUser = (data) => {
     return axios.post(`${BASE_URL}/register`, {

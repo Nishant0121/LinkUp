@@ -2,13 +2,16 @@ import { Server } from "socket.io";
 import Room from "../models/Room.model.js";
 import User from "../models/User.model.js";
 import Confession from "../models/Confession.model.js";
+import dotenv from "dotenv";
+dotenv.config();
 
 let io;
 
 const initializeSocket = (server) => {
+  console.log(process.env.CLIENT_URL);
   io = new Server(server, {
     cors: {
-      origin: process.env.CLIENT_URL || "http://localhost:5173",
+      origin: process.env.CLIENT_URL,
       methods: ["GET", "POST"],
       credentials: true,
     },
