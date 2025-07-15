@@ -17,17 +17,20 @@ export default function Navbar() {
     ]
 
     return (
-        <nav className="bg-[#202020] text-white py-4 px-6 transition duration-300 ease-in-out fixed top-0 left-0 right-0 z-50">
+        <nav className="bg-[#202020] text-white py-4 px-6 fixed top-0 left-0 right-0 z-50">
             <div className="flex items-center justify-between">
                 {/* Left: Logo */}
-                <div className="font-bold text-lg font-audiowide" >LINKUP</div>
-                {/* <div className="font-bold text-lg">LINKUP</div> */}
-
+                <Link to="/app">
+                    <div className="font-bold text-lg font-audiowide" onClick={() => setLink("")}>
+                        LINKUP
+                    </div>
+                </Link>
 
                 {/* Center: Desktop Nav */}
                 <div className="space-x-8 text-sm hidden md:flex">
                     {navItems.map((item) => (
                         <Link
+                            key={item.id}
                             to={`/app/${item.id}`}
                             onClick={() => setLink(item.id)}
                             className={`hover:underline transition ${link === item.id ? "underline" : ""}`}
@@ -39,9 +42,11 @@ export default function Navbar() {
 
                 {/* Right: Button + Hamburger */}
                 <div className="flex items-center space-x-4">
-                    <Button className="rounded-full border border-white bg-transparent text-white hover:bg-white hover:text-black transition text-sm px-4 py-2">
-                        Start Playing →
-                    </Button>
+                    <Link to="/app/all/games">
+                        <Button className="rounded-full border border-white bg-transparent text-white hover:bg-white hover:text-black transition text-sm px-4 py-2">
+                            Start Playing →
+                        </Button>
+                    </Link>
 
                     {/* Hamburger */}
                     <button
@@ -58,6 +63,7 @@ export default function Navbar() {
                 <div className="md:hidden mt-4 space-y-2 text-sm flex flex-col transition duration-300 ease-in-out">
                     {navItems.map((item) => (
                         <Link
+                            key={item.id}
                             to={`/app/${item.id}`}
                             onClick={() => {
                                 setLink(item.id)
@@ -69,9 +75,8 @@ export default function Navbar() {
                         </Link>
                     ))}
                 </div>
-            )
-            }
-        </nav >
+            )}
+        </nav>
     )
 }
 

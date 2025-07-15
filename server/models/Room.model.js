@@ -13,6 +13,11 @@ const roomSchema = new mongoose.Schema(
         ref: "User",
       },
     ],
+    roomType: {
+      type: String,
+      enum: ["confection_booth", "private"],
+      default: "public",
+    },
     createdAt: {
       type: Date,
       default: Date.now,

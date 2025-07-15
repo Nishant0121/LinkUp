@@ -5,6 +5,7 @@ require("dotenv").config();
 
 const authRoutes = require("./routes/auth");
 const confessionRoutes = require("./routes/confession");
+const roomRoutes = require("./routes/room");
 
 const app = express();
 
@@ -30,6 +31,7 @@ mongoose
 // ✅ Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/confessions", confessionRoutes);
+app.use("/api/rooms", roomRoutes);
 
 // ✅ Protected route
 const authMiddleware = require("./utils/authMiddleware");

@@ -1,0 +1,47 @@
+[
+  {
+    "title": "Confession Booth",
+    "description": "Share your secrets anonymously and see how others react. Messages disappear after 24 hours!",
+    "players": 100,
+    "button": "JOIN NOW",
+    "image": "/images/heart.png",
+    "color": "border-red-400 text-red-600",
+    "address": "/app/all/confession_rooms"
+  },
+  {
+    "title": "Vibe Check Room",
+    "description": "Share your favorite tunes. Build playlists together. Chat while you listen",
+    "players": 200,
+    "button": "JOIN NOW",
+    "image": "/images/music-note.png",
+    "color": "border-blue-400 text-blue-600",
+    "address": "/vibe_check"
+  },
+  {
+    "title": "Whisper War",
+    "description": "One message per minute. Hidden identities. Can you guess who said what?",
+    "players": 250,
+    "button": "JOIN NOW",
+    "image": "/images/alien.png",
+    "color": "border-green-400 text-green-600",
+    "address": "/whisper_war"
+  },
+  {
+    "title": "Sketch & Guess",
+    "description": "Draw, guess, score points! Take turns creating masterpieces for others to guess.",
+    "players": 500,
+    "button": "JOIN NOW",
+    "image": "/images/star.png",
+    "color": "border-yellow-400 text-yellow-600",
+    "address": "/sketch_guess"
+  },
+  {
+    "title": "Mystery Game",
+    "description": "Coming Soon\nComing Soon\nComing Soon\nComing Soon",
+    "players": 0,
+    "button": "REGISTER NOW",
+    "image": "/images/mystery.png",
+    "color": "border-black text-black",
+    "address": "/mystery_game"
+  }
+]

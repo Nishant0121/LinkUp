@@ -32,7 +32,6 @@ export const ConfessionProvider = ({ children }) => {
     const postConfession = async (text, anonymous, roomId) => {
         try {
             const newConfession = await createConfession(text, anonymous, roomId, token);
-            setConfessions(prev => [newConfession, ...prev]);
             return newConfession;
         } catch (err) {
             setError(err.message);
@@ -68,7 +67,10 @@ export const ConfessionProvider = ({ children }) => {
         if (!socket) return;
 
         const handleNewConfession = (confession) => {
-            setConfessions(prev => [confession, ...prev]);
+            setConfessions(prev => {
+                const exists = prev.some(c => c._id === confession._id);
+                return exists ? prev : [confession, ...prev];
+            });
         };
 
         const handleReactionUpdate = ({ confessionId, reactions }) => {

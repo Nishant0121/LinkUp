@@ -1,4 +1,3 @@
-// Layout.jsx
 import { Outlet } from "react-router-dom";
 import Navbar from "../components/custom/Navbar";
 
@@ -12,9 +11,10 @@ const Layout = () => {
             ></div>
 
             {/* Foreground content */}
-            <div className="relative z-10 flex flex-col min-h-screen">
+            <div className="relative z-10 flex flex-col">
                 <Navbar />
-                <main className="flex-grow overflow-y-auto">
+                <main className="flex-grow overflow-y-auto pt-16">
+                    {/* pt-16 = 4rem = 64px → same as nav height */}
                     <Outlet />
                 </main>
             </div>
