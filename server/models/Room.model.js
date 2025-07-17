@@ -15,8 +15,8 @@ const roomSchema = new mongoose.Schema(
     ],
     roomType: {
       type: String,
-      enum: ["confection_booth", "private"],
-      default: "public",
+      enum: ["confection_booth", "whisper_war"],
+      default: "whisper_war",
     },
     createdAt: {
       type: Date,

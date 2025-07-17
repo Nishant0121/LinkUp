@@ -297,8 +297,11 @@ const initializeSocket = (server) => {
 
         let room = await Room.findById(roomId);
         if (!room) {
-          socket.emit("whisperwar_error", { message: "Room not found" });
-          return;
+          room = await Room.create({
+            _id: roomId,
+            roomType: "whisper_war",
+            participants: [userIdStr],
+          });
         }
 
         let game = await WhisperWarGame.findOne({ roomId });
@@ -324,9 +327,16 @@ const initializeSocket = (server) => {
           return;
         }
 
-        // Add player
+        // Assign color to new player
         const colors = ["#FF5733", "#33FF57", "#3357FF", "#F033FF"];
-        const color = colors[game.players.length];
+        const assignedColors = new Set(game.players.map((p) => p.color));
+        let color;
+        for (const c of colors) {
+          if (!assignedColors.has(c)) {
+            color = c;
+            break;
+          }
+        }
 
         const updatedGame = await WhisperWarGame.findOneAndUpdate(
           { _id: game._id },
@@ -374,6 +384,20 @@ const initializeSocket = (server) => {
         if (!game || game.players.length !== 4) return;
 
         const randomIndex = Math.floor(Math.random() * game.players.length);
+        const wordPairs = [
+          ["Beach", "Desert"],
+          ["Hospital", "Clinic"],
+          ["Lion", "Tiger"],
+          ["Airplane", "Helicopter"],
+          ["Chess", "Checkers"],
+          ["Mountain", "Hill"],
+          ["Guitar", "Ukulele"],
+          ["Winter", "Autumn"],
+          ["Apple", "Pear"],
+          ["Police", "Security Guard"],
+        ];
+        const randomWordPair =
+          wordPairs[Math.floor(Math.random() * wordPairs.length)];
         const bulkOps = [];
 
         // Reset all players
@@ -384,7 +408,7 @@ const initializeSocket = (server) => {
               update: {
                 $set: {
                   [`players.${index}.isImposter`]: false,
-                  [`players.${index}.word`]: "Elephant",
+                  [`players.${index}.word`]: randomWordPair[0],
                 },
               },
             },
@@ -398,7 +422,7 @@ const initializeSocket = (server) => {
             update: {
               $set: {
                 [`players.${randomIndex}.isImposter`]: true,
-                [`players.${randomIndex}.word`]: "Giraffe",
+                [`players.${randomIndex}.word`]: randomWordPair[1],
                 gameState: "wordAssignment",
                 descriptions: [],
                 votes: [],

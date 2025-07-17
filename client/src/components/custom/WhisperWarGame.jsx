@@ -2,8 +2,10 @@ import React, { useContext, useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { useSocket } from "../../context/SocketContext";
+import { useNavigate } from "react-router-dom";
 
 export const WhisperWarGame = ({ roomId }) => {
+    const navigate = useNavigate();
     const { socket } = useSocket();
     const [gameState, setGameState] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -31,6 +33,10 @@ export const WhisperWarGame = ({ roomId }) => {
             setLoading(false);
         };
 
+        const handleExitToLobby = () => {
+            navigate('/app');
+        };
+
         // Only join if not already in game or if game state is null
         if (!gameState || !gameState.players.some(p => p.userId === user._id)) {
             socket.emit("join_whisper_war", { roomId, userId: user._id });
@@ -38,15 +44,24 @@ export const WhisperWarGame = ({ roomId }) => {
 
         socket.on("whisperwar_state_update", handleStateUpdate);
         socket.on("whisperwar_error", handleError);
+        socket.on("whisperwar_exit_to_lobby", handleExitToLobby);
 
         return () => {
             console.log("Cleaning up listeners...");
             socket.off("whisperwar_state_update", handleStateUpdate);
             socket.off("whisperwar_error", handleError);
+            socket.off("whisperwar_exit_to_lobby", handleExitToLobby);
         };
-    }, [socket, roomId, user._id]); // Only depend on these stable values
+    }, [socket, roomId, user._id, navigate]);
 
+    const continueGame = () => {
+        window.location.reload();
+    };
 
+    const exitGame = () => {
+        // socket.emit("whisperwar_exit_game", { roomId })
+        navigate('/app');
+    };
 
 
 
@@ -188,7 +203,7 @@ export const WhisperWarGame = ({ roomId }) => {
                 </div>
             )}
 
-            {gameState.gameState === "completed" && (
+            {gameState?.gameState === "completed" && (
                 <div>
                     <h2 className="text-xl font-semibold mb-2">Game Over!</h2>
                     <p>Final scores:</p>
@@ -199,6 +214,23 @@ export const WhisperWarGame = ({ roomId }) => {
                             </li>
                         ))}
                     </ul>
+
+                    {gameState.totalRounds === gameState.currentRound && (
+                        <div className="flex gap-4 mt-6">
+                            <Button
+                                onClick={continueGame}
+                                className="bg-green-600 hover:bg-green-700"
+                            >
+                                Play Again
+                            </Button>
+                            <Button
+                                onClick={exitGame}
+                                className="bg-red-600 hover:bg-red-700"
+                            >
+                                Exit to Lobby
+                            </Button>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
