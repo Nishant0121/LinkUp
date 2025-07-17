@@ -8,6 +8,7 @@ import Room from "./pages/Room";
 import { ConfessionBooth } from "./pages/ConfessionBooth";
 import Game from "./pages/Games";
 import ConfessionRooms from "./pages/AllConfectionBoothRooms";
+import WhisperWar from "./pages/WisperWarGame";
 
 function App() {
   return (
@@ -34,6 +35,7 @@ function App() {
         <Route path="home" element={<p>Home page content</p>} />
         <Route path="about/:roomId" element={<Room />} />
         <Route path="confession_room/:roomId" element={<ConfessionBooth />} />
+        <Route path="wisper_war/:roomId" element={<WhisperWar />} />
         <Route path="all/games" element={<Game />} />
         <Route path="all/confession_rooms" element={<ConfessionRooms />} />
       </Route>
