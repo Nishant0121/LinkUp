@@ -1,7 +1,10 @@
 import Room from "../../models/Room.model.js";
 import User from "../../models/User.model.js";
 import WhisperWarGame from "../../models/WhisperWarGame.model.js";
-import { COLORS } from "../../controllers/whisperWar.controller.js";
+import {
+  COLORS,
+  getWaitingRooms,
+} from "../../controllers/whisperWar.controller.js";
 
 const phaseTimeouts = new Map();
 
@@ -24,8 +27,34 @@ function setPhaseTimeout(roomId, callback, delay) {
 const whisperWarHandlers = (io, socket) => {
   socket.userRooms = new Set();
 
+  const emitWaitingRoomsUpdate = async () => {
+    try {
+      // First clean up any empty rooms
+      const emptyGames = await WhisperWarGame.find({
+        gameState: "waiting",
+        "players.0": { $exists: false },
+      });
+
+      await Promise.all(
+        emptyGames.map(async (game) => {
+          await WhisperWarGame.deleteOne({ _id: game._id });
+          io.in(`whisperwar_${game.roomId}`).socketsLeave(
+            `whisperwar_${game.roomId}`
+          );
+        })
+      );
+
+      // Then get the updated list
+      const waitingRooms = await getWaitingRooms();
+      io.emit("whisperwar_waiting_rooms_update", waitingRooms);
+    } catch (error) {
+      console.error("Error emitting waiting rooms update:", error);
+    }
+  };
+
   socket.on("join_whisper_war", async ({ roomId, userId }) => {
     try {
+      console.log(`User ${userId} joined whisper war room ${roomId}`);
       const userIdStr = userId.toString();
       const user = await User.findById(userIdStr);
       if (!user) {
@@ -33,22 +62,31 @@ const whisperWarHandlers = (io, socket) => {
         return;
       }
 
-      let room = await Room.findById(roomId);
-      if (!room) {
-        room = await Room.create({
-          _id: roomId,
-          roomType: "whisper_war",
-          participants: [userIdStr],
-        });
-      }
+      // let room = await Room.findById(roomId);
+      // if (!room) {
+      //   room = await Room.create({
+      //     _id: roomId,
+      //     roomType: "whisper_war",
+      //     participants: [userIdStr],
+      //   });
+      // }
 
       let game = await WhisperWarGame.findOne({ roomId });
       if (!game) {
-        game = await WhisperWarGame.create({
-          roomId,
-          players: [],
-          gameState: "waiting",
-        });
+        try {
+          game = await WhisperWarGame.create({
+            roomId,
+            players: [],
+            gameState: "waiting",
+          });
+        } catch (err) {
+          // Handle race condition where another socket created the game
+          if (err.code === 11000) {
+            game = await WhisperWarGame.findOne({ roomId });
+          } else {
+            throw err;
+          }
+        }
       } else if (game.gameState !== "waiting") {
         socket.emit("whisperwar_error", {
           message: "Game has already started",
@@ -60,6 +98,7 @@ const whisperWarHandlers = (io, socket) => {
       const playerExists = game.players.some(
         (p) => p.userId.toString() === userIdStr
       );
+      console.log("players", game.players);
       if (playerExists) {
         socket.emit("whisperwar_state_update", game);
         return;
@@ -102,7 +141,7 @@ const whisperWarHandlers = (io, socket) => {
         updatedGame
       );
 
-      // Check if we reached 4 players and start game
+      await emitWaitingRoomsUpdate();
       if (updatedGame.players.length === 4) {
         await startWhisperWarGame(roomId);
       }
@@ -243,13 +282,54 @@ const whisperWarHandlers = (io, socket) => {
             // Clean up empty games
             if (game.players.length === 0) {
               await WhisperWarGame.deleteOne({ _id: game._id });
+              io.in(room).socketsLeave(room);
             }
           }
         } catch (error) {
           console.error(`Error cleaning up room ${room}:`, error);
         }
       }
+      // Force an immediate update of the waiting rooms list
+      await emitWaitingRoomsUpdate();
     }
+  });
+
+  socket.on("whisperwar_leave_room", async ({ roomId }) => {
+    try {
+      const userId = socket.userId;
+      if (!userId) return;
+
+      const game = await WhisperWarGame.findOne({ roomId });
+      if (game) {
+        game.players = game.players.filter(
+          (p) => p.userId.toString() !== userId
+        );
+
+        await game.save();
+
+        // Leave the socket room
+        socket.leave(`whisperwar_${roomId}`);
+        socket.userRooms.delete(`whisperwar_${roomId}`);
+
+        // Notify remaining players
+        io.to(`whisperwar_${roomId}`).emit("whisperwar_state_update", game);
+
+        // Clean up empty games
+        if (game.players.length === 0) {
+          await WhisperWarGame.deleteOne({ _id: game._id });
+          io.in(`whisperwar_${roomId}`).socketsLeave(`whisperwar_${roomId}`);
+        }
+      }
+
+      // Force an immediate update
+      await emitWaitingRoomsUpdate();
+    } catch (error) {
+      console.error("Error leaving room:", error);
+    }
+  });
+
+  socket.on("whisperwar_request_waiting_rooms", async () => {
+    await emitWaitingRoomsUpdate();
   });
 
   async function startWhisperWarGame(roomId) {

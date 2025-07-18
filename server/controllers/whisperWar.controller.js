@@ -1,6 +1,7 @@
 import WhisperWarGame from "../models/WhisperWarGame.model.js";
 import Room from "../models/Room.model.js";
 import User from "../models/User.model.js";
+import UserModel from "../models/User.model.js";
 
 export const COLORS = ["#FF5733", "#33FF57", "#3357FF", "#F033FF"];
 
@@ -177,6 +178,41 @@ export const submitVote = async (req, res) => {
   }
 };
 
+// Add this to whisperWar.controller.js
+export const getWaitingRooms = async () => {
+  try {
+    const games = await WhisperWarGame.find({
+      gameState: "waiting",
+    }).lean();
+
+    const rooms = await Promise.all(
+      games.map(async (game) => {
+        const participantsInfo = await UserModel.find(
+          {
+            _id: { $in: game.players.map((p) => p.userId) },
+          },
+          "username avatar"
+        );
+
+        return {
+          _id: game.roomId,
+          participantsCount: game.players.length,
+          participantsInfo: participantsInfo.map((user) => ({
+            username: user.username,
+            avatar: user.avatar,
+          })),
+          createdAt: game.createdAt,
+        };
+      })
+    );
+
+    return rooms;
+  } catch (error) {
+    console.error("Error fetching waiting rooms:", error);
+    return [];
+  }
+};
+
 // Helper function to calculate results
 function calculateResults(game) {
   const imposter = game.players.find((p) => p.isImposter);
@@ -216,4 +252,5 @@ export default {
   startGame,
   submitDescription,
   submitVote,
+  getWaitingRooms,
 };

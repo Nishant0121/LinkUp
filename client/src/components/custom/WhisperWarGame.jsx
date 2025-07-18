@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useState, useRef } from "react";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { useSocket } from "../../context/SocketContext";
@@ -8,66 +8,59 @@ export const WhisperWarGame = ({ roomId }) => {
     const navigate = useNavigate();
     const { socket } = useSocket();
     const [gameState, setGameState] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [description, setDescription] = useState("");
     const [selectedPlayer, setSelectedPlayer] = useState(null);
+    const [hasJoined, setHasJoined] = useState(false);
+    const listenersAttached = useRef(false);
 
     const user = JSON.parse(localStorage.getItem("user"));
 
-    useEffect(() => {
-        if (!socket || !roomId || !user) return;
+    const handleStateUpdate = (game) => {
+        console.log("Game state updated:", game);
+        setGameState(game);
+        setLoading(false);
+    };
 
-        console.log("Joining game room...");
+    const handleError = (error) => {
+        console.error("Game error:", error);
+        setError(error.message);
+        setLoading(false);
+    };
+
+    const handleExitToLobby = () => {
+        navigate('/app');
+    };
+
+    const joinGame = () => {
+        if (!socket || !user || !roomId) return;
         setLoading(true);
 
-        const handleStateUpdate = (game) => {
-            console.log("Game state updated:", game);
-            setGameState(game);
-            setLoading(false);
-        };
-
-        const handleError = (error) => {
-            console.error("Game error:", error);
-            setError(error.message);
-            setLoading(false);
-        };
-
-        const handleExitToLobby = () => {
-            navigate('/app');
-        };
-
-        // Only join if not already in game or if game state is null
-        if (!gameState || !gameState.players.some(p => p.userId === user._id)) {
-            socket.emit("join_whisper_war", { roomId, userId: user._id });
+        if (!listenersAttached.current) {
+            socket.on("whisperwar_state_update", handleStateUpdate);
+            socket.on("whisperwar_error", handleError);
+            socket.on("whisperwar_exit_to_lobby", handleExitToLobby);
+            listenersAttached.current = true;
         }
 
-        socket.on("whisperwar_state_update", handleStateUpdate);
-        socket.on("whisperwar_error", handleError);
-        socket.on("whisperwar_exit_to_lobby", handleExitToLobby);
-
-        return () => {
-            console.log("Cleaning up listeners...");
-            socket.off("whisperwar_state_update", handleStateUpdate);
-            socket.off("whisperwar_error", handleError);
-            socket.off("whisperwar_exit_to_lobby", handleExitToLobby);
-        };
-    }, [socket, roomId, user._id, navigate]);
+        socket.emit("join_whisper_war", { roomId, userId: user._id });
+        setHasJoined(true);
+    };
 
     const continueGame = () => {
         window.location.reload();
     };
 
     const exitGame = () => {
-        // socket.emit("whisperwar_exit_game", { roomId })
+        if (socket) {
+            socket.emit("whisperwar_leave_room", { roomId });
+        }
         navigate('/app');
     };
 
-
-
     const submitDescription = () => {
         if (!description.trim()) return;
-        console.log("Submitting description:", description);
         socket.emit("whisperwar_submit_description", {
             roomId,
             userId: user._id,
@@ -78,7 +71,6 @@ export const WhisperWarGame = ({ roomId }) => {
 
     const submitVote = () => {
         if (!selectedPlayer) return;
-        console.log("Submitting vote for:", selectedPlayer);
         socket.emit("whisperwar_submit_vote", {
             roomId,
             voterId: user._id,
@@ -87,9 +79,18 @@ export const WhisperWarGame = ({ roomId }) => {
         setSelectedPlayer(null);
     };
 
+    if (!hasJoined) {
+        return (
+            <div className="p-4">
+                <h1 className="text-2xl font-bold mb-4">Whisper War</h1>
+                <Button onClick={joinGame}>Join Game</Button>
+                {error && <p className="text-red-500 mt-2">{error}</p>}
+            </div>
+        );
+    }
+
     if (!gameState) {
-        console.log("Loading game...");
-        return <div>Loading game...</div>;
+        return <div className="p-4">Loading game...</div>;
     }
 
     const currentPlayer = gameState.players.find(p => p.userId === user._id);
@@ -107,17 +108,18 @@ export const WhisperWarGame = ({ roomId }) => {
                     <div className="flex gap-4 my-4">
                         {gameState.players.map(player => (
                             <div key={player.userId} className="flex flex-col items-center">
-                                <div
-                                    className="w-10 h-10 rounded-full"
-                                    style={{ backgroundColor: player.color }}
-                                />
+                                <div className="w-10 h-10 rounded-full" style={{ backgroundColor: player.color }} />
                                 <span className="mt-2">Player {player.color}</span>
                                 {player.userId === user._id && <span className="text-xs">(You)</span>}
                             </div>
                         ))}
                     </div>
 
-                    {gameState.players.length === 4 && (
+                    {gameState.players.length < 4 ? (
+                        <Button onClick={exitGame} className="bg-red-600 hover:bg-red-700">
+                            Exit to Lobby
+                        </Button>
+                    ) : (
                         <p className="text-green-500">Game will start automatically...</p>
                     )}
                 </div>
@@ -127,9 +129,7 @@ export const WhisperWarGame = ({ roomId }) => {
                 <div>
                     <h2 className="text-xl font-semibold mb-2">Your Word:</h2>
                     <p className="text-lg mb-4">{currentPlayer?.word}</p>
-                    {isImposter && (
-                        <p className="text-red-500">You are the imposter! Try to blend in.</p>
-                    )}
+                    {isImposter && <p className="text-red-500">You are the imposter! Try to blend in.</p>}
                     <p>Wait for the game to advance to the next phase...</p>
                 </div>
             )}
@@ -215,25 +215,22 @@ export const WhisperWarGame = ({ roomId }) => {
                         ))}
                     </ul>
 
-                    {gameState.totalRounds === gameState.currentRound && (
-                        <div className="flex gap-4 mt-6">
-                            <Button
-                                onClick={continueGame}
-                                className="bg-green-600 hover:bg-green-700"
-                            >
-                                Play Again
-                            </Button>
-                            <Button
-                                onClick={exitGame}
-                                className="bg-red-600 hover:bg-red-700"
-                            >
-                                Exit to Lobby
-                            </Button>
-                        </div>
-                    )}
+                    <div className="flex gap-4 mt-6">
+                        <Button
+                            onClick={continueGame}
+                            className="bg-green-600 hover:bg-green-700"
+                        >
+                            Play Again
+                        </Button>
+                        <Button
+                            onClick={exitGame}
+                            className="bg-red-600 hover:bg-red-700"
+                        >
+                            Exit to Lobby
+                        </Button>
+                    </div>
                 </div>
             )}
         </div>
     );
 };
-
