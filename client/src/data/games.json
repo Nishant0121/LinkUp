@@ -24,7 +24,7 @@
     "button": "JOIN NOW",
     "image": "/images/alien.png",
     "color": "border-green-400 text-green-600",
-    "address": "/whisper_war"
+    "address": "/app/all/wisper_war"
   },
   {
     "title": "Sketch & Guess",

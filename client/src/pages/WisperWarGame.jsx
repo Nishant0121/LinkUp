@@ -3,9 +3,10 @@ import { WhisperWarGame } from "../components/custom/WhisperWarGame";
 
 const WhisperWar = () => {
     const { roomId } = useParams();
-
     return (
-        <WhisperWarGame roomId={roomId} />
+        <div className="min-h-screen">
+            <WhisperWarGame roomId={roomId} />
+        </div>
     );
 };
 
