@@ -12,11 +12,11 @@ const AllWisperWarRooms = () => {
     console.log('AllWisperWarRooms');
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50">
+        <div className="min-h-screen bg-transparent">
             {/* Hero Section */}
-            <div className="relative overflow-hidden bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white">
-                <div className="absolute inset-0 bg-black/10"></div>
-                <div className="relative container mx-auto px-4 py-16">
+            <div className="relative overflow-hidden text-black">
+                <div className="absolute inset-0  blur-md"></div>
+                <div className="relative container mx-auto px-4 py-16 ">
                     <div className="text-center max-w-4xl mx-auto">
                         <div className="flex justify-center mb-6">
                             <div className="relative">
@@ -26,10 +26,10 @@ const AllWisperWarRooms = () => {
                                 </div>
                             </div>
                         </div>
-                        <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">
+                        <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-black to-blue-900 bg-clip-text text-transparent">
                             Whisper War Rooms
                         </h1>
-                        <p className="text-xl md:text-2xl mb-8 text-blue-100 max-w-2xl mx-auto">
+                        <p className="text-xl md:text-2xl mb-8  max-w-2xl mx-auto">
                             Enter the arena of secrets and strategy. Whisper your way to victory in intense multiplayer battles.
                         </p>
                         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
@@ -44,7 +44,7 @@ const AllWisperWarRooms = () => {
                                 <Plus className="h-5 w-5 mr-2" />
                                 Create New Room
                             </Button>
-                            <div className="flex items-center space-x-6 text-blue-100">
+                            <div className="flex items-center space-x-6 text-blue-900">
                                 <div className="flex items-center space-x-2">
                                     <Users className="h-5 w-5" />
                                     <span className="text-sm font-medium">4 Players Max</span>
