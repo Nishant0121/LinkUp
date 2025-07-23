@@ -2,6 +2,7 @@ import { Server } from "socket.io";
 import roomHandlers from "./handlers/roomHandlers.js";
 import confessionHandlers from "./handlers/confessionHandlers.js";
 import whisperWarHandlers from "./handlers/whisperWarHandlers.js";
+import rateOutfitHandler from "./handlers/rateOutfitHandler.js";
 
 let io;
 
@@ -22,6 +23,7 @@ const initializeSocket = (server) => {
     roomHandlers(io, socket);
     confessionHandlers(io, socket);
     whisperWarHandlers(io, socket);
+    rateOutfitHandler(io, socket);
   };
 
   io.on("connection", onConnection);
