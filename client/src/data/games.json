@@ -36,6 +36,15 @@
     "address": "/sketch_guess"
   },
   {
+    "title": "Rate My Outfit",
+    "description": "Show off your outfit and get rated by others in real-time with emoji sliders!",
+    "players": 200,
+    "button": "JOIN NOW",
+    "image": "/images/clothes.png",
+    "color": "border-pink-400 text-pink-600",
+    "address": "/app/all/rate_outfit"
+  },
+  {
     "title": "Mystery Game",
     "description": "Coming Soon\nComing Soon\nComing Soon\nComing Soon",
     "players": 0,
