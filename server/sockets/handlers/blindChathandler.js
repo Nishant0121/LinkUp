@@ -108,6 +108,31 @@ const BlindChatHandlers = (io, socket) => {
     }
   };
 
+  const sendWhisperMessage = async ({ roomId, message }) => {
+    try {
+      const room = await BlindChatModel.findById(roomId);
+      if (!room) return;
+
+      const msg = {
+        sender: socket.userId,
+        text: message,
+        timestamp: new Date(),
+      };
+
+      room.messages.push(msg);
+      await room.save();
+
+      io.to(roomId).emit("receiveWhisperMessage", {
+        sender: socket.userId,
+        message,
+        timestamp: msg.timestamp.toLocaleTimeString(),
+      });
+    } catch (err) {
+      console.error("Error saving message:", err);
+      socket.emit("error", "Failed to send message");
+    }
+  };
+
   const leaveMatchmaking = (userId) => {
     waitingUsers.delete(userId);
   };
@@ -138,6 +163,7 @@ const BlindChatHandlers = (io, socket) => {
   socket.on("makeChoice", makeChoice);
   socket.on("leaveMatchmaking", leaveMatchmaking);
   socket.on("leaveRoom", leaveRoom);
+  socket.on("sendWhisperMessage", sendWhisperMessage);
 
   // Clean up when user disconnects
   socket.on("disconnect", () => {

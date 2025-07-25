@@ -59,6 +59,18 @@ export const BlindChatGame = () => {
         };
         const onError = (error) => console.error("Socket error:", error);
 
+        const onReceiveMessage = ({ sender, message, timestamp }) => {
+            setMessages((prev) => [
+                ...prev,
+                {
+                    sender: sender === user._id ? "You" : "Stranger",
+                    text: message,
+                    timestamp,
+                },
+            ]);
+        };
+
+
         socket.on("waitingForMatch", onWaitingForMatch);
         socket.on("matchFound", onMatchFound);
         socket.on("userJoined", onUserJoined);
@@ -67,6 +79,8 @@ export const BlindChatGame = () => {
         socket.on("startVideoCall", onStartVideoCall);
         socket.on("roomEnded", onRoomEnded);
         socket.on("error", onError);
+        socket.on("receiveWhisperMessage", onReceiveMessage);
+
 
         return () => {
             socket.off("waitingForMatch", onWaitingForMatch);
@@ -77,6 +91,8 @@ export const BlindChatGame = () => {
             socket.off("startVideoCall", onStartVideoCall);
             socket.off("roomEnded", onRoomEnded);
             socket.off("error", onError);
+            socket.off("receiveWhisperMessage", onReceiveMessage);
+
 
             if (roomId) {
                 socket.emit("leaveRoom", roomId, user._id);
@@ -100,16 +116,12 @@ export const BlindChatGame = () => {
         e.preventDefault();
         if (!message.trim() || !roomId) return;
 
-        const newMessage = {
-            text: message,
-            sender: "You",
-            timestamp: new Date().toLocaleTimeString(),
-        };
-
-        setMessages((prev) => [...prev, newMessage]);
         socket.emit("sendWhisperMessage", { roomId, message });
         setMessage("");
     };
+
+
+
 
     const handleChoice = (choice) => {
         if (!roomId || !user) return;

@@ -12,6 +12,17 @@ const roomSchema = new mongoose.Schema({
     enum: ["waiting", "chatting", "revealing", "completed"],
     default: "waiting",
   },
+  messages: [
+    {
+      sender: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+      text: String,
+      timestamp: Date,
+    },
+  ],
+
   createdAt: {
     type: Date,
     default: Date.now,
