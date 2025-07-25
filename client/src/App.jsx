@@ -12,6 +12,7 @@ import WhisperWar from "./pages/WisperWarGame";
 import AllWisperWarRooms from "./pages/AllWisperWarRooms";
 import RateMyOutfit from "./pages/UserOutfitsPage";
 import UserOutfitsPage from "./pages/MyOutfits";
+import { BlindChatMatchmaking } from "./pages/BlindChatPage";
 
 function App() {
   return (
@@ -44,6 +45,7 @@ function App() {
         <Route path="all/wisper_war" element={< AllWisperWarRooms />} />
         <Route path="all/rate_outfit" element={< RateMyOutfit />} />
         <Route path="user/outfit" element={< UserOutfitsPage />} />
+        <Route path="blind_chat" element={< BlindChatMatchmaking />} />
       </Route>
 
     </Routes>

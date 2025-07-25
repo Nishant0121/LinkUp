@@ -15,15 +15,21 @@ export const SocketProvider = ({ children }) => {
         const newSocket = io(import.meta.env.VITE_API_BASE_URL, {
             withCredentials: true,
             autoConnect: true,
+            auth: {
+                userId: user._id  // This is the crucial addition
+            }
         });
 
+        // Store the user ID on the socket for easy access
+        newSocket.userId = user._id;
+
         newSocket.on('connect', () => {
-            console.log('Socket connected:', newSocket.id);
+            console.log('Socket connected:', newSocket.id, 'for user:', user._id);
             setIsConnected(true);
         });
 
         newSocket.on('disconnect', () => {
-            console.log('Socket disconnected');
+            console.log('Socket disconnected for user:', user._id);
             setIsConnected(false);
         });
 
@@ -34,9 +40,11 @@ export const SocketProvider = ({ children }) => {
         setSocket(newSocket);
 
         return () => {
-            newSocket.disconnect();
+            if (newSocket.connected) {
+                newSocket.disconnect();
+            }
         };
-    }, [user]);
+    }, [user]); // Reconnect when user changes
 
     return (
         <SocketContext.Provider value={{ socket, isConnected }}>
