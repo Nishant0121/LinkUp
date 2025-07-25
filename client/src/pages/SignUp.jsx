@@ -46,7 +46,7 @@ const SignUp = () => {
                     If you already have an account register
                     <br />
                     You can{" "}
-                    <a href="/login" className="text-blue-600 font-semibold hover:underline">
+                    <a href="/signin" className="text-blue-600 font-semibold hover:underline">
                         Login here !
                     </a>
                 </p>

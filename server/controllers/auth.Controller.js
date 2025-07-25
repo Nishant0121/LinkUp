@@ -10,6 +10,16 @@ exports.register = async (req, res) => {
       gender === "male"
         ? "https://avatar.iran.liara.run/public/boy"
         : "https://avatar.iran.liara.run/public/girl";
+
+    const existingUser = await UserModel.findOne({
+      $or: [{ username }, { email }],
+    });
+    if (existingUser) {
+      return res
+        .status(400)
+        .json({ error: "Username or email already exists" });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 12);
     const user = new UserModel({
       username,
@@ -36,8 +46,8 @@ exports.register = async (req, res) => {
 
 exports.login = async (req, res) => {
   try {
-    const { username, password } = req.body;
-    const user = await UserModel.findOne({ username });
+    const { username, email, password } = req.body;
+    const user = await UserModel.findOne({ $or: [{ username }, { email }] });
     if (!user) return res.status(400).json({ error: "Invalid credentials" });
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);

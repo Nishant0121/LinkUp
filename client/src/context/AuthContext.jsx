@@ -26,7 +26,7 @@ export const AuthProvider = ({ children }) => {
             window.location.href = "/app";
         } catch (err) {
             console.error(err);
-            setError(err.response?.data?.message || "Registration failed");
+            setError(err.response?.data?.error || "Registration failed");
         } finally {
             setLoading(false);
         }
