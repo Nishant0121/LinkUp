@@ -136,6 +136,17 @@ export const BlindChatGame = () => {
         }
     };
 
+    const handleLeaveRoom = () => {
+        if (roomId && user) {
+            socket.emit("leaveRoom", roomId, user._id);
+            setStatus("ended"); // show end screen immediately
+            setTimeout(() => navigate("/"), 2000);
+        }
+    };
+
+
+
+
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);
         const secs = seconds % 60;
@@ -175,6 +186,11 @@ export const BlindChatGame = () => {
                     <div className="flex justify-between items-center">
                         <h2 className="text-xl font-bold">Blind Chat</h2>
                         <p>Time left: {formatTime(timeLeft)}</p>
+                        <div className="text-right">
+                            <Button variant="destructive" onClick={handleLeaveRoom}>
+                                Leave Room
+                            </Button>
+                        </div>
                     </div>
 
                     <div className="h-64 overflow-y-auto border rounded p-2">

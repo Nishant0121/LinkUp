@@ -142,19 +142,21 @@ const BlindChatHandlers = (io, socket) => {
       const room = await BlindChatModel.findById(roomId);
       if (!room) return;
 
+      // Notify all users in the room that someone left
+      io.to(roomId).emit("roomEnded");
+
+      // Remove user from room in memory and DB
       room.participants = room.participants.filter(
         (id) => id.toString() !== userId
       );
       await room.save();
 
       socket.leave(roomId);
-      io.to(roomId).emit("userLeft", userId);
 
-      if (room.participants.length === 0) {
-        await BlindChatModel.findByIdAndDelete(roomId);
-      }
+      // Delete room if empty
+      await BlindChatModel.findByIdAndDelete(roomId);
     } catch (error) {
-      console.error(error);
+      console.error("Error in leaveRoom:", error);
     }
   };
 
