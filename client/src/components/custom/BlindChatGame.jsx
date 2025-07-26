@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
@@ -18,6 +18,13 @@ export const BlindChatGame = () => {
     const [endTime, setEndTime] = useState(null);
     const [roomId, setRoomId] = useState(null);
     const [hasJoinedMatchmaking, setHasJoinedMatchmaking] = useState(false);
+
+    // WebRTC Refs
+    const localVideoRef = useRef(null);
+    const remoteVideoRef = useRef(null);
+    const peerConnectionRef = useRef(null);
+    const localStreamRef = useRef(null);
+    const isCallerRef = useRef(false);
 
     // Load user from localStorage once
     useEffect(() => {
@@ -41,18 +48,18 @@ export const BlindChatGame = () => {
 
         const onWaitingForMatch = () => setStatus("waiting");
         const onMatchFound = ({ roomId }) => {
+            console.log("Match found:", roomId);
             setRoomId(roomId);
             socket.emit("joinRoom", roomId, user._id);
         };
         const onUserJoined = (users) => {
             setParticipants(users);
             setStatus("chatting");
-            setEndTime(new Date(Date.now() + 5 * 60 * 1000));
+            setEndTime(new Date(Date.now() + 20 * 1000));
         };
         const onTimeUp = () => setStatus("revealing");
         const onChoiceMade = ({ userId, choice }) =>
             setChoices((prev) => ({ ...prev, [userId]: choice }));
-        const onStartVideoCall = () => setStatus("videoCall");
         const onRoomEnded = () => {
             setStatus("ended");
             setTimeout(() => navigate("/"), 3000);
@@ -70,6 +77,53 @@ export const BlindChatGame = () => {
             ]);
         };
 
+        const onStartVideoCall = ({ roomId }) => {
+            setStatus("videoCall");
+            initializeWebRTC(roomId);
+        };
+
+        const onWebRTCOffer = async ({ offer, senderId }) => {
+            if (peerConnectionRef.current && senderId !== user._id) {
+                try {
+                    await peerConnectionRef.current.setRemoteDescription(
+                        new RTCSessionDescription(offer)
+                    );
+                    const answer = await peerConnectionRef.current.createAnswer();
+                    await peerConnectionRef.current.setLocalDescription(answer);
+                    socket.emit("webRTCAnswer", { roomId, answer });
+                } catch (err) {
+                    console.error("Error handling offer:", err);
+                }
+            }
+        };
+
+        const onWebRTCAnswer = async ({ answer, senderId }) => {
+            if (peerConnectionRef.current && senderId !== user._id) {
+                try {
+                    await peerConnectionRef.current.setRemoteDescription(
+                        new RTCSessionDescription(answer)
+                    );
+                } catch (err) {
+                    console.error("Error handling answer:", err);
+                }
+            }
+        };
+
+        const onWebRTCICECandidate = async ({ candidate, senderId }) => {
+            if (peerConnectionRef.current && senderId !== user._id && candidate) {
+                try {
+                    await peerConnectionRef.current.addIceCandidate(
+                        new RTCIceCandidate(candidate)
+                    );
+                } catch (err) {
+                    console.error("Error adding ICE candidate:", err);
+                }
+            }
+        };
+
+
+
+
 
         socket.on("waitingForMatch", onWaitingForMatch);
         socket.on("matchFound", onMatchFound);
@@ -77,6 +131,9 @@ export const BlindChatGame = () => {
         socket.on("timeUp", onTimeUp);
         socket.on("choiceMade", onChoiceMade);
         socket.on("startVideoCall", onStartVideoCall);
+        socket.on("webRTCOffer", onWebRTCOffer);
+        socket.on("webRTCAnswer", onWebRTCAnswer);
+        socket.on("webRTCICECandidate", onWebRTCICECandidate);
         socket.on("roomEnded", onRoomEnded);
         socket.on("error", onError);
         socket.on("receiveWhisperMessage", onReceiveMessage);
@@ -89,6 +146,9 @@ export const BlindChatGame = () => {
             socket.off("timeUp", onTimeUp);
             socket.off("choiceMade", onChoiceMade);
             socket.off("startVideoCall", onStartVideoCall);
+            socket.off("webRTCOffer", onWebRTCOffer);
+            socket.off("webRTCAnswer", onWebRTCAnswer);
+            socket.off("webRTCICECandidate", onWebRTCICECandidate);
             socket.off("roomEnded", onRoomEnded);
             socket.off("error", onError);
             socket.off("receiveWhisperMessage", onReceiveMessage);
@@ -98,6 +158,14 @@ export const BlindChatGame = () => {
                 socket.emit("leaveRoom", roomId, user._id);
             } else {
                 socket.emit("leaveMatchmaking", user._id);
+            }
+            if (peerConnectionRef.current) {
+                peerConnectionRef.current.close();
+                peerConnectionRef.current = null;
+            }
+            if (localStreamRef.current) {
+                localStreamRef.current.getTracks().forEach(track => track.stop());
+                localStreamRef.current = null;
             }
         };
     }, [socket, user, hasJoinedMatchmaking, navigate, roomId]);
@@ -120,7 +188,112 @@ export const BlindChatGame = () => {
         setMessage("");
     };
 
+    const initializeWebRTC = async (roomId) => {
+        try {
+            // Get local media stream
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: true,
+            });
+            localStreamRef.current = stream;
+            if (localVideoRef.current) {
+                localVideoRef.current.srcObject = stream;
+            }
 
+            // Create peer connection
+            const configuration = {
+                iceServers: [
+                    { urls: "stun:stun.l.google.com:19302" },
+                    // Add your TURN servers here if needed
+                ],
+            };
+            const pc = new RTCPeerConnection(configuration);
+            peerConnectionRef.current = pc;
+
+            // Add local stream to connection
+            stream.getTracks().forEach((track) => {
+                pc.addTrack(track, stream);
+            });
+
+            // Set up ICE candidate handler
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit("webRTCICECandidate", {
+                        roomId,
+                        candidate: event.candidate,
+                    });
+                }
+            };
+
+            // Set up remote stream handler
+            pc.ontrack = (event) => {
+                if (remoteVideoRef.current && !remoteVideoRef.current.srcObject) {
+                    remoteVideoRef.current.srcObject = event.streams[0];
+                }
+            };
+
+            // Get participants and determine who should initiate the call
+            const participants = await getRoomParticipants(roomId);
+            if (participants && participants.length > 0) {
+                // The first participant in the array will be the caller
+                isCallerRef.current = participants[0] === user._id;
+
+                if (isCallerRef.current) {
+                    const offer = await pc.createOffer();
+                    await pc.setLocalDescription(offer);
+                    socket.emit("webRTCOffer", { roomId, offer });
+                }
+            }
+        } catch (err) {
+            console.error("Error initializing WebRTC:", err);
+            // Handle error (maybe show a message to the user)
+        }
+    };
+
+    const getRoomParticipants = async (roomId) => {
+        return new Promise((resolve, reject) => {
+            if (!socket || !roomId) {
+                reject(new Error("Socket not connected or roomId missing"));
+                return;
+            }
+
+            // First check if we already have participants in state
+            if (participants && participants.length > 0) {
+                resolve(participants);
+                return;
+            }
+
+            // Set up timeout for the request
+            const timeout = setTimeout(() => {
+                reject(new Error("Request timeout"));
+                socket.off("roomParticipantsResponse", handler);
+            }, 5000);
+
+            const handler = ({ participants, error }) => {
+                clearTimeout(timeout);
+                socket.off("roomParticipantsResponse", handler);
+
+                if (error) {
+                    reject(new Error(error));
+                } else {
+                    // Update local state with participants
+                    setParticipants(participants);
+                    resolve(participants);
+                }
+            };
+
+            socket.on("roomParticipantsResponse", handler);
+            socket.emit("getRoomParticipants", roomId, ({ participants, error }) => {
+                if (error) {
+                    reject(new Error(error));
+                } else {
+                    setParticipants(participants);
+                    resolve(participants);
+                }
+            });
+
+        });
+    };
 
 
     const handleChoice = (choice) => {
@@ -238,9 +411,39 @@ export const BlindChatGame = () => {
             )}
 
             {status === "videoCall" && (
-                <div>
+                <div className="space-y-4">
                     <h2 className="text-xl font-bold">Video Call</h2>
-                    <p>Video call started with your match!</p>
+                    <div className="grid grid-cols-1 gap-4">
+                        <div className="relative">
+                            <video
+                                ref={remoteVideoRef}
+                                autoPlay
+                                playsInline
+                                className="w-full h-64 bg-black rounded"
+                            />
+                            <video
+                                ref={localVideoRef}
+                                autoPlay
+                                playsInline
+                                muted
+                                className="absolute bottom-2 right-2 w-32 h-24 bg-black rounded"
+                            />
+                        </div>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                if (peerConnectionRef.current) {
+                                    peerConnectionRef.current.close();
+                                }
+                                if (localStreamRef.current) {
+                                    localStreamRef.current.getTracks().forEach(track => track.stop());
+                                }
+                                navigate("/");
+                            }}
+                        >
+                            End Call
+                        </Button>
+                    </div>
                 </div>
             )}
 

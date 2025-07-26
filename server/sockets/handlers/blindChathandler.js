@@ -4,6 +4,8 @@ const User = require("../../models/User.model");
 // Keep track of waiting users
 const waitingUsers = new Set();
 
+const peerConnections = new Map();
+
 const BlindChatHandlers = (io, socket) => {
   socket.userId = socket.handshake.auth.userId || null;
 
@@ -39,8 +41,8 @@ const BlindChatHandlers = (io, socket) => {
             if (s.userId === userId) {
               console.log(`Found matching socket for user ${userId}`);
               s.join(room._id.toString());
+              console.log(`Joined room ${room._id} for user ${userId}`);
               s.emit("matchFound", { roomId: room._id });
-              console.log(`Notified user ${userId} about match`);
             }
           });
         });
@@ -54,7 +56,7 @@ const BlindChatHandlers = (io, socket) => {
             io.to(room._id.toString()).emit("timeUp");
             console.log("Chat timer ended, status updated to 'revealing'.");
           }
-        }, 5 * 60 * 1000);
+        }, 20 * 1000);
       }
     } catch (error) {
       console.error("Error in joinMatchmaking:", error);
@@ -96,7 +98,7 @@ const BlindChatHandlers = (io, socket) => {
         if (choices.every((c) => c === "reveal")) {
           room.status = "completed";
           await room.save();
-          io.to(roomId).emit("startVideoCall");
+          io.to(roomId).emit("startVideoCall", { roomId });
         } else {
           io.to(roomId).emit("roomEnded");
           await BlindChatModel.findByIdAndDelete(roomId);
@@ -133,6 +135,66 @@ const BlindChatHandlers = (io, socket) => {
     }
   };
 
+  const startVideoCall = async (roomId) => {
+    try {
+      const room = await BlindChatModel.findById(roomId);
+      if (!room) {
+        console.error("Room not found for video call");
+        return;
+      }
+
+      // Notify both users to start video call setup
+      io.to(roomId).emit("startVideoCall", { roomId });
+    } catch (error) {
+      console.error("Error starting video call:", error);
+    }
+  };
+
+  const handleWebRTCOffer = async ({ roomId, offer }) => {
+    try {
+      // Broadcast the offer to other participants
+      socket.to(roomId).emit("webRTCOffer", { offer, senderId: socket.userId });
+    } catch (error) {
+      console.error("Error handling WebRTC offer:", error);
+    }
+  };
+
+  const handleWebRTCAnswer = async ({ roomId, answer }) => {
+    try {
+      // Broadcast the answer to the original offerer
+      socket
+        .to(roomId)
+        .emit("webRTCAnswer", { answer, senderId: socket.userId });
+    } catch (error) {
+      console.error("Error handling WebRTC answer:", error);
+    }
+  };
+
+  const handleICECandidate = async ({ roomId, candidate }) => {
+    try {
+      // Send the ICE candidate to the other peer
+      socket
+        .to(roomId)
+        .emit("webRTCICECandidate", { candidate, senderId: socket.userId });
+    } catch (error) {
+      console.error("Error handling ICE candidate:", error);
+    }
+  };
+
+  const getRoomParticipants = async (roomId, callback) => {
+    try {
+      const room = await BlindChatModel.findById(roomId);
+      if (!room) {
+        callback({ error: "Room not found" });
+        return;
+      }
+      callback({ participants: room.participants });
+    } catch (error) {
+      console.error("Error getting room participants:", error);
+      callback({ error: "Failed to get participants" });
+    }
+  };
+
   const leaveMatchmaking = (userId) => {
     waitingUsers.delete(userId);
   };
@@ -166,12 +228,24 @@ const BlindChatHandlers = (io, socket) => {
   socket.on("leaveMatchmaking", leaveMatchmaking);
   socket.on("leaveRoom", leaveRoom);
   socket.on("sendWhisperMessage", sendWhisperMessage);
+  socket.on("startVideoCall", startVideoCall);
+  socket.on("webRTCOffer", handleWebRTCOffer);
+  socket.on("webRTCAnswer", handleWebRTCAnswer);
+  socket.on("webRTCICECandidate", handleICECandidate);
+  socket.on("getRoomParticipants", getRoomParticipants);
 
   // Clean up when user disconnects
   socket.on("disconnect", () => {
     if (socket.userId) {
       leaveMatchmaking(socket.userId);
     }
+    // Clean up any peer connections
+    peerConnections.forEach((pc, roomId) => {
+      if (pc[socket.userId]) {
+        pc[socket.userId].close();
+        delete pc[socket.userId];
+      }
+    });
   });
 };
 
