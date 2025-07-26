@@ -1,9 +1,13 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "../ui/button";
-import { Card } from "../ui/card";
-import { Label } from "../ui/label";
 import { useSocket } from "../../context/SocketContext";
+import { IdleScreen } from "./BlindChat/IdleScreen";
+import { WaitingScreen } from "./BlindChat/WaitingScreen";
+import { ChatScreen } from "./BlindChat/ChatScreen";
+import { RevealingScreen } from "./BlindChat/RevealingScreen";
+import { VideoCallScreen } from "./BlindChat/VideoCallScreen";
+import { EndedScreen } from "./BlindChat/EndedScreen";
+import { LoadingScreen } from "./BlindChat/LoadingScreen";
 
 export const BlindChatGame = () => {
     const navigate = useNavigate();
@@ -121,10 +125,6 @@ export const BlindChatGame = () => {
             }
         };
 
-
-
-
-
         socket.on("waitingForMatch", onWaitingForMatch);
         socket.on("matchFound", onMatchFound);
         socket.on("userJoined", onUserJoined);
@@ -137,7 +137,6 @@ export const BlindChatGame = () => {
         socket.on("roomEnded", onRoomEnded);
         socket.on("error", onError);
         socket.on("receiveWhisperMessage", onReceiveMessage);
-
 
         return () => {
             socket.off("waitingForMatch", onWaitingForMatch);
@@ -152,7 +151,6 @@ export const BlindChatGame = () => {
             socket.off("roomEnded", onRoomEnded);
             socket.off("error", onError);
             socket.off("receiveWhisperMessage", onReceiveMessage);
-
 
             if (roomId) {
                 socket.emit("leaveRoom", roomId, user._id);
@@ -190,34 +188,45 @@ export const BlindChatGame = () => {
 
     const initializeWebRTC = async (roomId) => {
         try {
+            console.log('Initializing WebRTC for room:', roomId);
+
             // Get local media stream
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: true,
                 audio: true,
             });
+
+            console.log('Got local stream:', stream);
             localStreamRef.current = stream;
+
+            // Set local video immediately
             if (localVideoRef.current) {
                 localVideoRef.current.srcObject = stream;
+                console.log('Set local video stream');
             }
 
             // Create peer connection
             const configuration = {
                 iceServers: [
                     { urls: "stun:stun.l.google.com:19302" },
-                    // Add your TURN servers here if needed
+                    { urls: "stun:stun1.l.google.com:19302" },
                 ],
             };
             const pc = new RTCPeerConnection(configuration);
             peerConnectionRef.current = pc;
 
+            console.log('Created peer connection');
+
             // Add local stream to connection
             stream.getTracks().forEach((track) => {
+                console.log('Adding track:', track.kind);
                 pc.addTrack(track, stream);
             });
 
             // Set up ICE candidate handler
             pc.onicecandidate = (event) => {
                 if (event.candidate) {
+                    console.log('Sending ICE candidate');
                     socket.emit("webRTCICECandidate", {
                         roomId,
                         candidate: event.candidate,
@@ -227,9 +236,21 @@ export const BlindChatGame = () => {
 
             // Set up remote stream handler
             pc.ontrack = (event) => {
-                if (remoteVideoRef.current && !remoteVideoRef.current.srcObject) {
+                console.log('Received remote track:', event.streams[0]);
+                if (remoteVideoRef.current) {
                     remoteVideoRef.current.srcObject = event.streams[0];
+                    console.log('Set remote video stream');
                 }
+            };
+
+            // Connection state change handler
+            pc.onconnectionstatechange = () => {
+                console.log('Connection state:', pc.connectionState);
+            };
+
+            // ICE connection state change handler
+            pc.oniceconnectionstatechange = () => {
+                console.log('ICE connection state:', pc.iceConnectionState);
             };
 
             // Get participants and determine who should initiate the call
@@ -237,16 +258,20 @@ export const BlindChatGame = () => {
             if (participants && participants.length > 0) {
                 // The first participant in the array will be the caller
                 isCallerRef.current = participants[0] === user._id;
+                console.log('Is caller:', isCallerRef.current);
 
                 if (isCallerRef.current) {
+                    console.log('Creating offer...');
                     const offer = await pc.createOffer();
                     await pc.setLocalDescription(offer);
                     socket.emit("webRTCOffer", { roomId, offer });
+                    console.log('Sent offer');
                 }
             }
         } catch (err) {
             console.error("Error initializing WebRTC:", err);
-            // Handle error (maybe show a message to the user)
+            // You might want to show an error message to the user
+            alert("Failed to access camera/microphone. Please check permissions.");
         }
     };
 
@@ -257,13 +282,11 @@ export const BlindChatGame = () => {
                 return;
             }
 
-            // First check if we already have participants in state
             if (participants && participants.length > 0) {
                 resolve(participants);
                 return;
             }
 
-            // Set up timeout for the request
             const timeout = setTimeout(() => {
                 reject(new Error("Request timeout"));
                 socket.off("roomParticipantsResponse", handler);
@@ -276,7 +299,6 @@ export const BlindChatGame = () => {
                 if (error) {
                     reject(new Error(error));
                 } else {
-                    // Update local state with participants
                     setParticipants(participants);
                     resolve(participants);
                 }
@@ -291,10 +313,8 @@ export const BlindChatGame = () => {
                     resolve(participants);
                 }
             });
-
         });
     };
-
 
     const handleChoice = (choice) => {
         if (!roomId || !user) return;
@@ -312,13 +332,20 @@ export const BlindChatGame = () => {
     const handleLeaveRoom = () => {
         if (roomId && user) {
             socket.emit("leaveRoom", roomId, user._id);
-            setStatus("ended"); // show end screen immediately
+            setStatus("ended");
             setTimeout(() => navigate("/"), 2000);
         }
     };
 
-
-
+    const handleEndCall = () => {
+        if (peerConnectionRef.current) {
+            peerConnectionRef.current.close();
+        }
+        if (localStreamRef.current) {
+            localStreamRef.current.getTracks().forEach(track => track.stop());
+        }
+        navigate("/");
+    };
 
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);
@@ -327,133 +354,33 @@ export const BlindChatGame = () => {
     };
 
     if (!user) {
-        return (
-            <Card className="p-6 max-w-md mx-auto">
-                <h2 className="text-xl font-bold">Loading User...</h2>
-            </Card>
-        );
+        return <LoadingScreen />;
     }
 
+    const screenProps = {
+        onJoinMatchmaking: handleJoinMatchmaking,
+        onLeaveRoom: handleLeaveRoom,
+        onSendMessage: handleSendMessage,
+        onChoice: handleChoice,
+        onEndCall: handleEndCall,
+        messages,
+        message,
+        setMessage,
+        timeLeft: formatTime(timeLeft),
+        choices,
+        currentUserId: user?._id,
+        localVideoRef,
+        remoteVideoRef,
+    };
+
     return (
-        <Card className="p-6 max-w-md mx-auto">
-            {status === "idle" && (
-                <div className="space-y-4 text-center">
-                    <h2 className="text-xl font-bold">Blind Chat</h2>
-                    <p>Press the button to start looking for a match.</p>
-                    <Button onClick={handleJoinMatchmaking}>Find a Match</Button>
-                </div>
-            )}
-
-            {status === "waiting" && (
-                <div className="space-y-4">
-                    <h2 className="text-xl font-bold">Finding a Match</h2>
-                    <p>Looking for another player to pair with you...</p>
-                    <div className="flex justify-center">
-                        <div className="animate-pulse">🔍</div>
-                    </div>
-                </div>
-            )}
-
-            {status === "chatting" && (
-                <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                        <h2 className="text-xl font-bold">Blind Chat</h2>
-                        <p>Time left: {formatTime(timeLeft)}</p>
-                        <div className="text-right">
-                            <Button variant="destructive" onClick={handleLeaveRoom}>
-                                Leave Room
-                            </Button>
-                        </div>
-                    </div>
-
-                    <div className="h-64 overflow-y-auto border rounded p-2">
-                        {messages.map((msg, i) => (
-                            <div key={i} className="mb-2">
-                                <strong>{msg.sender}:</strong> {msg.text}
-                                <span className="text-xs text-gray-500 ml-2">
-                                    {msg.timestamp}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-
-                    <form onSubmit={handleSendMessage} className="flex gap-2">
-                        <input
-                            type="text"
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                            className="flex-1 border rounded p-2"
-                            placeholder="Type your message..."
-                        />
-                        <Button type="submit">Send</Button>
-                    </form>
-                </div>
-            )}
-
-            {status === "revealing" && (
-                <div className="space-y-4">
-                    <h2 className="text-xl font-bold">Time's Up!</h2>
-                    <p>Would you like to reveal identities and connect?</p>
-
-                    <div className="flex gap-4">
-                        <Button onClick={() => handleChoice("reveal")}>
-                            Reveal & Connect
-                        </Button>
-                        <Button variant="outline" onClick={() => handleChoice("leave")}>
-                            Leave
-                        </Button>
-                    </div>
-
-                    {Object.keys(choices).length > 0 && (
-                        <p>Waiting for other player's decision...</p>
-                    )}
-                </div>
-            )}
-
-            {status === "videoCall" && (
-                <div className="space-y-4">
-                    <h2 className="text-xl font-bold">Video Call</h2>
-                    <div className="grid grid-cols-1 gap-4">
-                        <div className="relative">
-                            <video
-                                ref={remoteVideoRef}
-                                autoPlay
-                                playsInline
-                                className="w-full h-64 bg-black rounded"
-                            />
-                            <video
-                                ref={localVideoRef}
-                                autoPlay
-                                playsInline
-                                muted
-                                className="absolute bottom-2 right-2 w-32 h-24 bg-black rounded"
-                            />
-                        </div>
-                        <Button
-                            variant="destructive"
-                            onClick={() => {
-                                if (peerConnectionRef.current) {
-                                    peerConnectionRef.current.close();
-                                }
-                                if (localStreamRef.current) {
-                                    localStreamRef.current.getTracks().forEach(track => track.stop());
-                                }
-                                navigate("/");
-                            }}
-                        >
-                            End Call
-                        </Button>
-                    </div>
-                </div>
-            )}
-
-            {status === "ended" && (
-                <div>
-                    <h2 className="text-xl font-bold">Session Ended</h2>
-                    <p>The other player chose to leave.</p>
-                    <p>Redirecting you to the homepage...</p>
-                </div>
-            )}
-        </Card>
+        <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
+            {status === "idle" && <IdleScreen {...screenProps} />}
+            {status === "waiting" && <WaitingScreen />}
+            {status === "chatting" && <ChatScreen {...screenProps} />}
+            {status === "revealing" && <RevealingScreen {...screenProps} />}
+            {status === "videoCall" && <VideoCallScreen {...screenProps} />}
+            {status === "ended" && <EndedScreen />}
+        </div>
     );
 };
