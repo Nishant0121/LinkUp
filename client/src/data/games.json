@@ -45,12 +45,12 @@
     "address": "/app/all/rate_outfit"
   },
   {
-    "title": "Mystery Game",
-    "description": "Coming Soon\nComing Soon\nComing Soon\nComing Soon",
+    "title": "One Lie",
+    "description": "Master the art of deception! Tell two truths and one lie, then watch as your friends try to uncover your secrets. Can you spot the lies while crafting the perfect deception?",
     "players": 0,
-    "button": "REGISTER NOW",
-    "image": "/images/mystery.png",
+    "button": "FIND PLAYERS",
+    "image": "/images/one-lie.png",
     "color": "border-black text-black",
-    "address": "/mystery_game"
+    "address": "/app/onelie"
   }
 ]

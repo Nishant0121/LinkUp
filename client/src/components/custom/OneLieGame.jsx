@@ -2,23 +2,37 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSocket } from '../../context/SocketContext';
 
+// Import all the modular components
+import JoinScreen from './OneLie/JoinScreen';
+import MatchmakingScreen from './OneLie/MatchmakingScreen';
+import WaitingRoom from './OneLie/WaitingRoom';
+import StatementSubmission from './OneLie/StatementSubmission';
+import VotingScreen from './OneLie/VotingScreen';
+import BetweenRounds from './OneLie/BetweenRounds';
+import GameOverScreen from './OneLie/GameOverScreen';
+import WaitingForTurn from './OneLie/WaitingForTurn';
+
 const OneLieGame = ({ roomId }) => {
     const { socket } = useSocket();
     const user = JSON.parse(localStorage.getItem('user'));
     const navigate = useNavigate();
 
+    // Game state
     const [gameState, setGameState] = useState(null);
     const [inMatchmaking, setInMatchmaking] = useState(false);
     const [isInRoom, setIsInRoom] = useState(false);
     const [hasJoined, setHasJoined] = useState(false);
 
-    const [statements, setStatements] = useState(['Helo', 'chalo', 'nigh na']);
+    // Player's input state
+    const [statements, setStatements] = useState(['', '', '']);
     const [lieIndex, setLieIndex] = useState(null);
     const [voteIndex, setVoteIndex] = useState(null);
 
+    // Current round state
     const [currentPlayer, setCurrentPlayer] = useState(null);
     const [currentStatements, setCurrentStatements] = useState(null);
 
+    // UI state
     const [revealedLie, setRevealedLie] = useState(null);
     const [leaderboard, setLeaderboard] = useState(null);
     const [isBetweenRounds, setIsBetweenRounds] = useState(false);
@@ -41,9 +55,8 @@ const OneLieGame = ({ roomId }) => {
         const handleGameOver = ({ leaderboard }) => {
             console.log("[Game Over] Final Leaderboard", leaderboard);
             setLeaderboard(leaderboard);
-            setGameState(prev => ({ ...prev, status: "finished" })); // Force status to finished
+            setGameState(prev => ({ ...prev, status: "finished" }));
         };
-
 
         const handleRevealLie = ({ lieIndex, scores }) => {
             console.log(`[Round Reveal] Lie was statement ${lieIndex + 1}`);
@@ -57,7 +70,7 @@ const OneLieGame = ({ roomId }) => {
             }, 3000);
         };
 
-        // Matchmaking
+        // Matchmaking events
         socket.on('oneLie:waitingForMatch', () => {
             console.log("[Matchmaking] Waiting for more players...");
             setInMatchmaking(true);
@@ -71,10 +84,7 @@ const OneLieGame = ({ roomId }) => {
         });
 
         // Game events
-        socket.on('oneLie:gameUpdate', (game) => {
-            console.log("[Game Update] Full game state received", game);
-            setGameState(game);
-        });
+        socket.on('oneLie:gameUpdate', handleGameUpdate);
 
         socket.on('oneLie:gameStarted', (game) => {
             console.log("[Game Started]", game);
@@ -105,20 +115,7 @@ const OneLieGame = ({ roomId }) => {
             setGameState(game);
         });
 
-        socket.on('oneLie:revealLie', ({ lieIndex, scores }) => {
-            console.log(`[Round Reveal] Lie was statement ${lieIndex + 1}`);
-            setRevealedLie(lieIndex);
-            setLeaderboard(scores);
-            setIsBetweenRounds(true);
-
-            setTimeout(() => {
-                console.log("[Next Round Prep] Resetting UI for next round...");
-                setRevealedLie(null);
-                setCurrentStatements(null);
-                setVoteIndex(null);
-                setIsBetweenRounds(false);
-            }, 3000);
-        });
+        socket.on('oneLie:revealLie', handleRevealLie);
 
         socket.on('oneLie:roundStarted', (game) => {
             console.log("[Round Started]", game);
@@ -136,27 +133,24 @@ const OneLieGame = ({ roomId }) => {
         socket.on('oneLie:error', (error) => {
             console.error("[Game Error]", error);
         });
-        socket.on('oneLie:gameUpdate', handleGameUpdate);
-        socket.on('oneLie:revealLie', handleRevealLie);
 
         return () => {
             socket.off('oneLie:waitingForMatch');
             socket.off('oneLie:matchFound');
-            socket.off('oneLie:gameUpdate');
+            socket.off('oneLie:gameUpdate', handleGameUpdate);
             socket.off('oneLie:gameStarted');
             socket.off('oneLie:submitStatements');
             socket.off('oneLie:statementsSubmitted');
             socket.off('oneLie:vote');
             socket.off('oneLie:voteUpdate');
-            socket.off('oneLie:revealLie');
-            socket.off('oneLie:roundStarted');
-            socket.off('oneLie:gameUpdate', handleGameUpdate);
             socket.off('oneLie:revealLie', handleRevealLie);
+            socket.off('oneLie:roundStarted');
             socket.off('oneLie:gameOver', handleGameOver);
             socket.off('oneLie:error');
         };
-    }, [socket, user, hasJoined, navigate]);
+    }, [socket, user, hasJoined, navigate, currentPlayer]);
 
+    // Event handlers
     const handleJoinMatchmaking = () => {
         if (!socket || !user) return;
         socket.emit('oneLie:joinMatchmaking', {
@@ -177,6 +171,13 @@ const OneLieGame = ({ roomId }) => {
         setHasJoined(true);
     };
 
+    const handleCancelMatchmaking = () => {
+        socket.emit('oneLie:leaveMatchmaking', { userId: user._id });
+        setInMatchmaking(false);
+        setHasJoined(false);
+        navigate('/app/onelie');
+    };
+
     const handleStatementChange = (index, value) => {
         const newStatements = [...statements];
         newStatements[index] = value;
@@ -186,6 +187,7 @@ const OneLieGame = ({ roomId }) => {
     const handleSubmitStatements = () => {
         if (statements.some(s => !s)) return alert('Please fill all statements');
         if (lieIndex === null) return alert('Select the lie');
+
         console.log("[Submit] Submitting statements:", statements, "Lie Index:", lieIndex);
         socket.emit('oneLie:submitStatements', {
             roomId,
@@ -205,190 +207,111 @@ const OneLieGame = ({ roomId }) => {
         });
     };
 
+    const handleBackToHome = () => {
+        console.log("[Leave] Leaving room", { roomId });
+        socket.emit('oneLie:leaveRoom', { roomId });
+        navigate('/app/onelie');
+    };
 
-    if (gameState?.status === 'finished') {
-        return (
-            <div>
-                <h2>Game Over!</h2>
-                <h3>Leaderboard</h3>
-                <ol>
-                    {gameState.players
-                        .sort((a, b) => b.score - a.score)
-                        .map((player) => (
-                            <li key={player.userId}>
-                                {player.username} - {player.score} points
-                            </li>
-                        ))}
-                </ol>
-                <button onClick={() => navigate('/app/onelie')}>Back to Home</button>
-            </div>
-        );
-    }
+    // Helper functions
+    const getCurrentPlayerName = () => {
+        return gameState?.players.find(p => p.userId === currentPlayer)?.username;
+    };
 
+    const getCurrentTurnPlayerName = () => {
+        return gameState?.players[gameState.currentPlayerIndex]?.username;
+    };
 
-    // UI rendering
-
+    // Render logic
     if (!hasJoined) {
         return (
-            <div className="join-screen">
-                <h2>Welcome to One Lie!</h2>
-                {roomId ? (
-                    <button onClick={handleJoinRoom}>Join Room</button>
-                ) : (
-                    <button onClick={handleJoinMatchmaking}>Start Matchmaking</button>
-                )}
-            </div>
+            <JoinScreen
+                roomId={roomId}
+                onJoinRoom={handleJoinRoom}
+                onJoinMatchmaking={handleJoinMatchmaking}
+            />
         );
     }
 
     if (inMatchmaking) {
         return (
-            <div className="matchmaking-screen">
-                <h2>Looking for players...</h2>
-                <p>Waiting for 4 players to start the game</p>
-                <div className="loading-spinner"></div>
-                <button onClick={() => {
-                    socket.emit('oneLie:leaveMatchmaking', { userId: user._id });
-                    setInMatchmaking(false);
-                    setHasJoined(false);
-                    navigate('/app/onelie');
-                }}>
-                    Cancel Matchmaking
-                </button>
+            <MatchmakingScreen
+                onCancel={handleCancelMatchmaking}
+            />
+        );
+    }
+
+    if (!isInRoom) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+                <div className="text-white text-xl">Connecting to game...</div>
             </div>
         );
     }
 
-    if (!isInRoom) return <div>Connecting to game...</div>;
-    if (!gameState) return <div>Loading game...</div>;
+    if (!gameState) {
+        return (
+            <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+                <div className="text-white text-xl">Loading game...</div>
+            </div>
+        );
+    }
 
     if (gameState.status === 'waiting') {
-        return (
-            <div>
-                <h2>Waiting for players...</h2>
-                <p>{gameState.players.length}/4 joined</p>
-                <ul>
-                    {gameState.players.map(player => (
-                        <li key={player.userId}>{player.username}</li>
-                    ))}
-                </ul>
-            </div>
-        );
+        return <WaitingRoom gameState={gameState} />;
     }
 
-    if (leaderboard && gameState.status === 'finished') {
+    if (gameState.status === 'finished') {
         return (
-            <div>
-                <h2>Game Over!</h2>
-                <h3>Leaderboard</h3>
-                <ol>
-                    {leaderboard.map((player) => (
-                        <li key={player.userId}>
-                            {player.username} - {player.score} points
-                        </li>
-                    ))}
-                </ol>
-            </div>
+            <GameOverScreen
+                gameState={gameState}
+                onBackToHome={handleBackToHome}
+            />
         );
     }
 
     if (isBetweenRounds) {
         return (
-            <div className="between-rounds">
-                <h2>Round Complete!</h2>
-                {revealedLie !== null && (
-                    <p>The lie was statement {revealedLie + 1}!</p>
-                )}
-                <h3>Scores:</h3>
-                <ul>
-                    {leaderboard?.map(player => (
-                        <li key={player.userId}>
-                            {player.username}: {player.score}
-                        </li>
-                    ))}
-                </ul>
-                <p>Next round starting...</p>
-            </div>
+            <BetweenRounds
+                revealedLie={revealedLie}
+                leaderboard={leaderboard}
+            />
         );
     }
 
+    // Player's turn to submit statements
     if (currentPlayer === user._id && !currentStatements && gameState?.status !== 'finished') {
         return (
-            <div>
-                <h2>Your turn to submit 3 statements!</h2>
-                {[0, 1, 2].map(index => (
-                    <div key={index}>
-                        <input
-                            type="text"
-                            value={statements[index]}
-                            onChange={(e) => handleStatementChange(index, e.target.value)}
-                            placeholder={`Statement ${index + 1}`}
-                        />
-                    </div>
-                ))}
-                <p>Select which one is a lie:</p>
-                {[0, 1, 2].map(index => (
-                    <div key={index}>
-                        <input
-                            type="radio"
-                            id={`lie-${index}`}
-                            name="lie"
-                            checked={lieIndex === index}
-                            onChange={() => setLieIndex(index)}
-                        />
-                        <label htmlFor={`lie-${index}`}>Statement {index + 1}</label>
-                    </div>
-                ))}
-                <button onClick={handleSubmitStatements}>Submit</button>
-            </div>
+            <StatementSubmission
+                statements={statements}
+                onStatementChange={handleStatementChange}
+                lieIndex={lieIndex}
+                onLieIndexChange={setLieIndex}
+                onSubmit={handleSubmitStatements}
+            />
         );
     }
 
+    // Voting phase
     if (currentStatements && currentPlayer !== user._id && !isBetweenRounds) {
         return (
-            <div>
-                <h2>Guess the lie:</h2>
-                <p>{gameState.players.find(p => p.userId === currentPlayer)?.username}'s statements:</p>
-                {currentStatements.map((statement, index) => (
-                    <div key={index} className={
-                        revealedLie !== null
-                            ? index === revealedLie
-                                ? "lie-revealed"
-                                : "truth-revealed"
-                            : ""
-                    }>
-                        <input
-                            type="radio"
-                            id={`vote-${index}`}
-                            name="vote"
-                            checked={voteIndex === index}
-                            onChange={() => handleVote(index)}
-                            disabled={voteIndex !== null || isBetweenRounds}
-                        />
-                        <label htmlFor={`vote-${index}`}>
-                            {statement}
-                            {revealedLie !== null && index === revealedLie && " (Lie)"}
-                        </label>
-                    </div>
-                ))}
-                {voteIndex !== null && <p>You voted for statement {voteIndex + 1}</p>}
-            </div>
+            <VotingScreen
+                currentStatements={currentStatements}
+                currentPlayerName={getCurrentPlayerName()}
+                voteIndex={voteIndex}
+                onVote={handleVote}
+                revealedLie={revealedLie}
+                isBetweenRounds={isBetweenRounds}
+            />
         );
     }
 
+    // Default waiting state
     return (
-        <div>
-            <h2>Round {gameState.currentRound} of {gameState.players.length}</h2>
-            <p>Waiting for {gameState.players[gameState.currentPlayerIndex]?.username} to submit statements...</p>
-            <h3>Scores:</h3>
-            <ul>
-                {gameState.players.map(player => (
-                    <li key={player.userId}>
-                        {player.username}: {player.score} points
-                    </li>
-                ))}
-            </ul>
-        </div>
+        <WaitingForTurn
+            gameState={gameState}
+            currentPlayerName={getCurrentTurnPlayerName()}
+        />
     );
 };
 
