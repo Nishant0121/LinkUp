@@ -13,6 +13,8 @@ import AllWisperWarRooms from "./pages/AllWisperWarRooms";
 import RateMyOutfit from "./pages/UserOutfitsPage";
 import UserOutfitsPage from "./pages/MyOutfits";
 import { BlindChatMatchmaking } from "./pages/BlindChatPage";
+import OneLieStartPage from "./pages/OneLieStartPage";
+import OneLieGamePage from "./pages/OneLieGamePage";
 
 function App() {
   return (
@@ -46,6 +48,9 @@ function App() {
         <Route path="all/rate_outfit" element={< RateMyOutfit />} />
         <Route path="user/outfit" element={< UserOutfitsPage />} />
         <Route path="blind_chat" element={< BlindChatMatchmaking />} />
+        <Route path="onelie" element={<OneLieStartPage />} />
+        <Route path="onelie/new" element={<OneLieGamePage />} />
+        <Route path="onelie/:roomId" element={<OneLieGamePage />} />
       </Route>
 
     </Routes>

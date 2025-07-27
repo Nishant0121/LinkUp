@@ -4,6 +4,7 @@ import confessionHandlers from "./handlers/confessionHandlers.js";
 import whisperWarHandlers from "./handlers/whisperWarHandlers.js";
 import rateOutfitHandler from "./handlers/rateOutfitHandler.js";
 import BlindChatHandlers from "./handlers/blindChathandler.js";
+import oneLieHandlers from "./handlers/oneLieHandlers.js";
 
 let io;
 
@@ -26,6 +27,7 @@ const initializeSocket = (server) => {
     whisperWarHandlers(io, socket);
     rateOutfitHandler(io, socket);
     BlindChatHandlers(io, socket);
+    oneLieHandlers(io, socket);
   };
 
   io.on("connection", onConnection);
