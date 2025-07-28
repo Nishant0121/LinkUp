@@ -5,13 +5,18 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
+    const [token, setToken] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        const storedUser = localStorage.getItem("user");
-        if (storedUser) {
-            setUser(JSON.parse(storedUser));
+        const token = document.cookie.split(';').find(x => x.trim().startsWith('token=')).split('=')[1];
+        if (token) {
+            setToken(token);
+            const storedUser = localStorage.getItem("user");
+            if (storedUser) {
+                setUser(JSON.parse(storedUser));
+            }
         }
     }, []);
 
@@ -65,7 +70,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, error, register, login, logout }}>
+        <AuthContext.Provider value={{ user, loading, error, token, register, login, logout }}>
             {children}
         </AuthContext.Provider>
     );

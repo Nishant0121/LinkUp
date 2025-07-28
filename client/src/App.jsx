@@ -15,6 +15,7 @@ import UserOutfitsPage from "./pages/MyOutfits";
 import { BlindChatMatchmaking } from "./pages/BlindChatPage";
 import OneLieStartPage from "./pages/OneLieStartPage";
 import OneLieGamePage from "./pages/OneLieGamePage";
+import ReelsPage from "./pages/ReelsPage";
 
 function App() {
   return (
@@ -51,6 +52,7 @@ function App() {
         <Route path="onelie" element={<OneLieStartPage />} />
         <Route path="onelie/new" element={<OneLieGamePage />} />
         <Route path="onelie/:roomId" element={<OneLieGamePage />} />
+        <Route path="reels" element={<ReelsPage />} />
       </Route>
 
     </Routes>

@@ -8,6 +8,7 @@ const confessionRoutes = require("./routes/confession");
 const roomRoutes = require("./routes/room");
 const whisperWarRoutes = require("./routes/whisperWar");
 const outfitRoutes = require("./routes/outfit");
+const reelRoutes = require("./routes/reel");
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use("/api/confessions", confessionRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/whisperwar", whisperWarRoutes);
 app.use("/api/outfits", outfitRoutes);
+app.use("/api/reels", reelRoutes);
 
 // ✅ Protected route
 const authMiddleware = require("./utils/authMiddleware");

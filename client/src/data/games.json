@@ -52,5 +52,14 @@
     "image": "/images/one-lie.png",
     "color": "border-black text-black",
     "address": "/app/onelie"
+  },
+  {
+    "title": "Talent Ticker",
+    "description": "Showcase your talent! Record & upload your best clips. Autoplay swipe feed. Chat/react to clips. Add to favorites.",
+    "players": 0,
+    "button": "UPLOAD NOW",
+    "image": "/images/talent-ticker.png",
+    "color": "border-orange-400 text-orange-600",
+    "address": "/app/reels"
   }
 ]
