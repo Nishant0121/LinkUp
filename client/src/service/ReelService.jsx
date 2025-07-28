@@ -12,7 +12,7 @@ export const uploadReel = (formData, token) =>
     });
 
 // Fetch reels with pagination
-export const fetchReels = (pageNum = 1, token) =>
+export const fetchReelsdata = (pageNum = 1, token) =>
     axios.get(`${BASE_URL}?page=${pageNum}&limit=5`, {
         headers: {
             Authorization: `Bearer ${token}`,

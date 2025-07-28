@@ -18,6 +18,7 @@ import {
     Check,
     Loader2
 } from 'lucide-react';
+import { uploadReel } from '../../service/ReelService';
 
 export default function ReelUploader({ onUploadSuccess }) {
     const [caption, setCaption] = useState('');
@@ -110,31 +111,22 @@ export default function ReelUploader({ onUploadSuccess }) {
         formData.append('tags', tags);
 
         try {
-            const response = await axios.post('http://localhost:5000/api/reels/upload', formData, {
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
+            const response = await uploadReel(formData, token);
 
-            if (response.status !== 200) {
-                throw new Error(response.data.message || 'Upload failed');
-            }
-
-            toast.success('🎉 Reel uploaded successfully!');
-
-            // Reset form
+            const data = response.data;
+            toast.success('Reel uploaded successfully!');
             setCaption('');
             setTags('');
-            removeVideo();
-
+            setVideoPreview(null);
+            fileInputRef.current.value = '';
             if (onUploadSuccess) onUploadSuccess();
         } catch (error) {
             console.error('Upload error:', error);
-            toast.error(error.response?.data?.message || 'Failed to upload reel');
+            toast.error(error?.response?.data?.message || 'Failed to upload reel');
         } finally {
             setIsUploading(false);
         }
+
     };
 
     const formatTags = (tagString) => {

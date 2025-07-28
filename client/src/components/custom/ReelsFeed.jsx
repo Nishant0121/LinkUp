@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { Loader2, RefreshCw } from 'lucide-react';
+import { addReelComment, fetchReelsdata, toggleLikeReel } from '../../service/ReelService';
 
 export default function ReelsFeed() {
     const [reels, setReels] = useState([]);
@@ -52,11 +53,7 @@ export default function ReelsFeed() {
 
     const fetchReels = async (pageNum = 1) => {
         try {
-            const response = await axios.get(`http://localhost:5000/api/reels?page=${pageNum}&limit=5`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                }
-            });
+            const response = await fetchReelsdata(pageNum, token);
 
             if (response.data.length === 0) {
                 setHasMore(false);
@@ -73,15 +70,7 @@ export default function ReelsFeed() {
 
     const handleLike = async (reelId) => {
         try {
-            const response = await axios.post(
-                `http://localhost:5000/api/reels/${reelId}/like`,
-                {},
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                    },
-                }
-            );
+            const response = await toggleLikeReel(reelId, token);
 
             const updatedLikes = response.data.likes;
 
@@ -100,15 +89,7 @@ export default function ReelsFeed() {
 
     const handleComment = async (reelId, text) => {
         try {
-            const response = await axios.post(
-                `http://localhost:5000/api/reels/${reelId}/comment`,
-                { text },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                    },
-                }
-            );
+            const response = await addReelComment(reelId, text, token);
 
             const newComment = response.data;
 
