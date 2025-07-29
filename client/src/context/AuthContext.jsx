@@ -10,15 +10,22 @@ export const AuthProvider = ({ children }) => {
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        const token = document.cookie.split(';').find(x => x.trim().startsWith('token=')).split('=')[1];
-        if (token) {
+        const tokenCookie = document.cookie
+            ?.split(';')
+            .map(c => c.trim())
+            .find(c => c.startsWith('token='));
+
+        if (tokenCookie) {
+            const token = tokenCookie.split('=')[1];
             setToken(token);
+
             const storedUser = localStorage.getItem("user");
             if (storedUser) {
                 setUser(JSON.parse(storedUser));
             }
         }
     }, []);
+
 
     const register = async (data) => {
         try {
