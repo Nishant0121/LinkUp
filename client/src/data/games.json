@@ -61,5 +61,14 @@
     "image": "/images/talent-ticker.png",
     "color": "border-orange-400 text-orange-600",
     "address": "/app/reels"
+  },
+  {
+    "title": "Typing Race",
+    "description": "Type the fastest and most accurate sentences! Compete in real-time with others. Typing speed, accuracy, and typos tracked.",
+    "players": 0,
+    "button": "START TYPING",
+    "image": "/images/typing-race.png",
+    "color": "border-purple-400 text-purple-600",
+    "address": "/app/typing_race"
   }
 ]
