@@ -4,34 +4,25 @@
     "description": "Share your secrets anonymously and see how others react. Messages disappear after 24 hours!",
     "players": 100,
     "button": "JOIN NOW",
-    "image": "/images/heart.png",
+    "icon": "Heart",
     "color": "border-red-400 text-red-600",
     "address": "/app/all/confession_rooms"
-  },
-  {
-    "title": "Vibe Check Room",
-    "description": "Share your favorite tunes. Build playlists together. Chat while you listen",
-    "players": 200,
-    "button": "JOIN NOW",
-    "image": "/images/music-note.png",
-    "color": "border-blue-400 text-blue-600",
-    "address": "/vibe_check"
   },
   {
     "title": "Whisper War",
     "description": "One message per minute. Hidden identities. Can you guess who said what?",
     "players": 250,
     "button": "JOIN NOW",
-    "image": "/images/alien.png",
+    "icon": "Alien",
     "color": "border-green-400 text-green-600",
     "address": "/app/all/wisper_war"
   },
   {
     "title": "Sketch & Guess",
     "description": "Draw, guess, score points! Take turns creating masterpieces for others to guess.",
-    "players": 500,
+    "players": 0,
     "button": "JOIN NOW",
-    "image": "/images/star.png",
+    "icon": "Star",
     "color": "border-yellow-400 text-yellow-600",
     "address": "/sketch_guess"
   },
@@ -40,34 +31,43 @@
     "description": "Show off your outfit and get rated by others in real-time with emoji sliders!",
     "players": 200,
     "button": "JOIN NOW",
-    "image": "/images/clothes.png",
+    "icon": "Shirt",
     "color": "border-pink-400 text-pink-600",
     "address": "/app/all/rate_outfit"
   },
   {
     "title": "One Lie",
-    "description": "Master the art of deception! Tell two truths and one lie, then watch as your friends try to uncover your secrets. Can you spot the lies while crafting the perfect deception?",
-    "players": 0,
+    "description": "Master the art of deception! Tell two truths and one lie...",
+    "players": 100,
     "button": "FIND PLAYERS",
-    "image": "/images/one-lie.png",
+    "icon": "Lie",
     "color": "border-black text-black",
     "address": "/app/onelie"
   },
   {
+    "title": "Blind Chat",
+    "description": "Anonymous video chat. 5-minute timer...",
+    "players": 100,
+    "button": "START CHAT",
+    "icon": "EyeOff",
+    "color": "border-indigo-400 text-indigo-600",
+    "address": "/app/blind_chat"
+  },
+  {
     "title": "Talent Ticker",
-    "description": "Showcase your talent! Record & upload your best clips. Autoplay swipe feed. Chat/react to clips. Add to favorites.",
-    "players": 0,
+    "description": "Showcase your talent! Record & upload your best clips...",
+    "players": 100,
     "button": "UPLOAD NOW",
-    "image": "/images/talent-ticker.png",
+    "icon": "Video",
     "color": "border-orange-400 text-orange-600",
     "address": "/app/reels"
   },
   {
     "title": "Typing Race",
-    "description": "Type the fastest and most accurate sentences! Compete in real-time with others. Typing speed, accuracy, and typos tracked.",
-    "players": 0,
+    "description": "Type the fastest and most accurate sentences!",
+    "players": 100,
     "button": "START TYPING",
-    "image": "/images/typing-race.png",
+    "icon": "Keyboard",
     "color": "border-purple-400 text-purple-600",
     "address": "/app/typing_race"
   }

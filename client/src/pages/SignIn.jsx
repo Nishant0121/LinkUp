@@ -25,9 +25,9 @@ const SignIn = () => {
     };
 
     return (
-        <div className="flex min-h-screen nunito-unique">
+        <div className="flex min-h-screen zmx-auto nunito-unique">
             {/* Left Form Section */}
-            <div className="w-full md:w-1/2 p-10 mx-12 flex flex-col justify-center items-start bg-white">
+            <div div className="w-full md:w-1/2 p-10 mx-12 flex flex-col justify-center items-start bg-white" >
                 <h2 className="text-3xl font-bold mb-2 font-audiowide">Login</h2>
                 <p className="mb-6">
                     If you don't have an account{" "}
@@ -97,13 +97,13 @@ const SignIn = () => {
 
                     {error && <p className="text-red-500 mt-4">{error}</p>}
                 </form>
-            </div>
+            </div >
 
             {/* Right Side Image */}
-            <div className="hidden md:block w-1/2">
+            <div div className="hidden md:block w-1/2" >
                 <img src="/AuthBG.png" alt="Pixel UI" className="w-full h-full object-cover" />
-            </div>
-        </div>
+            </div >
+        </div >
     );
 };
 

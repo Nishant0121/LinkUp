@@ -17,6 +17,7 @@ import OneLieStartPage from "./pages/OneLieStartPage";
 import OneLieGamePage from "./pages/OneLieGamePage";
 import ReelsPage from "./pages/ReelsPage";
 import TypingTestPage from "./pages/TypingTestPage";
+import NotFound from "./pages/404NotFound";
 
 function App() {
   return (
@@ -55,6 +56,11 @@ function App() {
         <Route path="onelie/:roomId" element={<OneLieGamePage />} />
         <Route path="reels" element={<ReelsPage />} />
         <Route path="typing_race" element={<TypingTestPage />} />
+      </Route>
+
+      {/* 404 */}
+      <Route path="*" element={<Layout />} >
+        <Route path="*" element={<NotFound />} />
       </Route>
 
     </Routes>
